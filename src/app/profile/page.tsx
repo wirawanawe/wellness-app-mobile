@@ -253,7 +253,11 @@ export default function ProfilePage() {
                 </SectionCard>
 
                 <button 
-                  onClick={() => signOut({ callbackUrl: '/login' })}
+                  onClick={async () => {
+                    localStorage.setItem('manual_logout', 'true');
+                    await signOut({ redirect: false });
+                    window.location.href = '/login';
+                  }}
                   className="w-full py-4 rounded-[2rem] text-red-500 font-black text-sm bg-red-50 border border-red-100 active:scale-95 transition-all shadow-sm"
                 >
                   🚪 Keluar dari Akun

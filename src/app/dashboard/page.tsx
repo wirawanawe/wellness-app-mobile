@@ -346,9 +346,10 @@ export default function DashboardPage() {
                         <span className="text-xl">⚙️</span>
                         <span className="text-sm font-semibold">Pengaturan</span>
                       </Link>
-                      <button onClick={() => {
+                      <button onClick={async () => {
                         localStorage.setItem('manual_logout', 'true');
-                        signOut({ callbackUrl: '/login' });
+                        await signOut({ redirect: false });
+                        window.location.href = '/login';
                       }} className="w-full flex items-center gap-3 px-3 py-3 rounded-xl text-red-500 hover:bg-red-50 transition-colors text-left">
                         <span className="text-xl">🚪</span>
                         <span className="text-sm font-semibold">Logout</span>
