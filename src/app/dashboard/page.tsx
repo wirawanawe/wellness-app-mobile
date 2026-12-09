@@ -1,6 +1,6 @@
 'use client';
 import { useSession, signOut } from 'next-auth/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import ConfirmModal from '@/components/ConfirmModal';
@@ -18,6 +18,7 @@ interface PatientProgram {
   status: string;
   lab_status: string;
   target_durasi_program: number;
+  created_at?: string;
 }
 interface DashboardData {
   latestLab: LabResult | null;
@@ -100,6 +101,9 @@ export default function DashboardPage() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [unreadNotifCount, setUnreadNotifCount] = useState(0);
   const [ads, setAds] = useState<{ id: number; title: string; image_url: string; link_url: string }[]>([]);
+  const [activeAdIndex, setActiveAdIndex] = useState(0);
+  const adsScrollRef = useRef<HTMLDivElement>(null);
+  const isPausedAds = useRef(false);
   const [showConfirmCancel, setShowConfirmCancel] = useState(false);
 
   const userId = (session?.user as { id?: string })?.id;
@@ -205,7 +209,15 @@ export default function DashboardPage() {
           if (userRole === 'dokter') {
             const res = await fetch('/api/programs');
             const d = await res.json();
-            setPatients(d.programs || []);
+            const requestedOnly: PatientProgram[] = (d.programs || [])
+              .filter((p: PatientProgram) => p.status === 'requested')
+              .sort((a: PatientProgram, b: PatientProgram) => {
+                const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+                const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+                if (tB !== tA) return tB - tA;
+                return b.id - a.id;
+              });
+            setPatients(requestedOnly);
           } else {
             const [labRes, progRes] = await Promise.all([
               fetch('/api/lab/results/latest'),
@@ -230,6 +242,26 @@ export default function DashboardPage() {
     fetchDashboard();
     fetchArticles();
   }, [userId, userRole]);
+
+  // ── Auto-slide ads when more than 1 ad ─────────────────────────────────────
+  useEffect(() => {
+    if (ads.length <= 1) {
+      setActiveAdIndex(0);
+      return;
+    }
+    const timer = setInterval(() => {
+      if (isPausedAds.current) return;
+      setActiveAdIndex((prev) => {
+        const next = (prev + 1) % ads.length;
+        const el = adsScrollRef.current;
+        if (el) {
+          el.scrollTo({ left: next * el.clientWidth, behavior: 'smooth' });
+        }
+        return next;
+      });
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [ads.length]);
 
   const labStatus = data?.latestLab?.status as keyof typeof statusConfig | undefined;
   const statusInfo = labStatus ? statusConfig[labStatus] : null;
@@ -335,9 +367,14 @@ export default function DashboardPage() {
         <section>
           <div className="flex items-center justify-between mb-4 px-1">
             <p className="text-slate-900 text-sm font-black uppercase tracking-widest flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]" />
-              Program Wellness
+              <span className={`w-2 h-2 rounded-full ${userRole === 'dokter' ? 'bg-amber-500 shadow-[0_0_10px_rgba(245,158,11,0.5)]' : 'bg-emerald-500 shadow-[0_0_10px_rgba(16,185,129,0.5)]'}`} />
+              {userRole === 'dokter' ? 'Permintaan Program' : 'Program Wellness'}
             </p>
+            {userRole === 'dokter' && (
+              <Link href="/program" className="text-emerald-600 text-[10px] font-black uppercase tracking-widest hover:underline">
+                Program Aktif →
+              </Link>
+            )}
           </div>
 
           {loading ? (
@@ -351,22 +388,31 @@ export default function DashboardPage() {
                 patients.map(p => (
                   <div key={p.id} className="bg-white border border-slate-100 rounded-[2rem] p-5 shadow-sm">
                     <div className="flex items-center justify-between mb-3">
-                      <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider ${p.status === 'active' ? 'bg-emerald-50 text-emerald-600 border border-emerald-100' : 'bg-slate-50 text-slate-500 border border-slate-100'}`}>
-                        ● {p.status}
+                      <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-amber-50 text-amber-600 border border-amber-200">
+                        ● Menunggu Approval
                       </span>
-                      <span className="text-slate-400 text-[10px] font-bold">{p.company_name}</span>
+                      <span className="text-slate-400 text-[10px] font-bold">{p.company_name || 'Umum'}</span>
                     </div>
                     <p className="text-slate-900 font-bold">{p.patient_name}</p>
                     <p className="text-slate-500 text-xs mt-1">{p.patient_email}</p>
+                    {p.created_at && (
+                      <p className="text-slate-400 text-[10px] font-semibold mt-1.5">
+                        Diajukan: {new Date(p.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    )}
                     <div className="mt-4 pt-4 border-t border-slate-50 flex items-center justify-between">
-                      <div className="text-[10px] font-bold text-slate-400 uppercase">Target: {p.target_durasi_program} Hari</div>
-                      <Link href={`/patients/${p.user_id}`} className="text-emerald-600 text-xs font-black uppercase tracking-widest">Detail →</Link>
+                      <Link href={`/patients/${p.user_id}`} className="text-slate-500 text-xs font-black uppercase tracking-widest hover:text-slate-700">
+                        Lihat Lab
+                      </Link>
+                      <Link href={`/patients/${p.user_id}?action=program`} className="text-emerald-600 text-xs font-black uppercase tracking-widest">
+                        Approve Program →
+                      </Link>
                     </div>
                   </div>
                 ))
               ) : (
                 <div className="text-center py-12 bg-white border border-dashed border-slate-200 rounded-[2.5rem]">
-                  <p className="text-slate-400 text-sm font-medium">Belum ada pasien aktif</p>
+                  <p className="text-slate-400 text-sm font-medium">Belum ada permintaan program baru</p>
                 </div>
               )}
             </div>
@@ -505,20 +551,61 @@ export default function DashboardPage() {
 
         {/* ── ADS CAROUSEL ─────────────────────────────────────────────────── */}
         {ads.length > 0 && (
-          <section className="relative group">
-            <div className="overflow-x-auto flex gap-4 snap-x snap-mandatory no-scrollbar pb-2">
+          <section className="relative">
+            <div
+              ref={adsScrollRef}
+              onMouseEnter={() => { isPausedAds.current = true; }}
+              onMouseLeave={() => { isPausedAds.current = false; }}
+              onTouchStart={() => { isPausedAds.current = true; }}
+              onTouchEnd={() => { isPausedAds.current = false; }}
+              onScroll={(e) => {
+                const el = e.currentTarget;
+                if (el.clientWidth > 0) {
+                  const idx = Math.round(el.scrollLeft / el.clientWidth);
+                  setActiveAdIndex(Math.max(0, Math.min(ads.length - 1, idx)));
+                }
+              }}
+              className="overflow-x-auto flex gap-4 snap-x snap-mandatory scrollbar-hide py-2 px-1 -mx-1"
+            >
               {ads.map((ad) => (
                 <div key={ad.id} className="min-w-full snap-center">
-                  <Link href={ad.link_url} target="_blank" className="block relative h-48 rounded-[2.5rem] overflow-hidden shadow-xl shadow-slate-200/50 group">
-                    <img src={ad.image_url} alt={ad.title} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
-                    <div className="absolute bottom-6 left-6 right-6">
-                      <p className="text-white font-bold text-lg leading-tight drop-shadow-md">{ad.title}</p>
+                  <Link
+                    href={ad.link_url || '#'}
+                    target="_blank"
+                    className="block bg-white border border-slate-100 rounded-[1.75rem] overflow-hidden shadow-md shadow-slate-200/50"
+                  >
+                    <div className="w-full aspect-video bg-white flex items-center justify-center overflow-hidden">
+                      <img src={ad.image_url} alt={ad.title} className="w-full h-full object-contain" />
                     </div>
+                    {ad.title && (
+                      <div className="px-4 py-3 border-t border-slate-100 flex items-center justify-between gap-2 bg-white">
+                        <p className="text-slate-900 font-bold text-sm leading-tight truncate">{ad.title}</p>
+                        <span className="text-emerald-600 text-xs font-bold flex-shrink-0">↗</span>
+                      </div>
+                    )}
                   </Link>
                 </div>
               ))}
             </div>
+            {ads.length > 1 && (
+              <div className="flex justify-center items-center gap-1.5 mt-2">
+                {ads.map((ad, idx) => (
+                  <button
+                    key={ad.id}
+                    type="button"
+                    aria-label={`Slide iklan ${idx + 1}`}
+                    onClick={() => {
+                      setActiveAdIndex(idx);
+                      const el = adsScrollRef.current;
+                      if (el) el.scrollTo({ left: idx * el.clientWidth, behavior: 'smooth' });
+                    }}
+                    className={`h-2 rounded-full transition-all ${
+                      idx === activeAdIndex ? 'w-6 bg-emerald-500' : 'w-2 bg-slate-200'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -532,24 +619,30 @@ export default function DashboardPage() {
             <Link href="/articles" className="text-orange-600 text-[10px] font-black uppercase tracking-widest hover:underline">Baca Semua →</Link>
           </div>
 
-          <div className="overflow-x-auto flex gap-4 pb-4 no-scrollbar -mx-1 px-1">
+          <div className="overflow-x-auto flex items-stretch gap-4 py-2 pb-4 scrollbar-hide -mx-1 px-1">
             {articlesLoading ? (
               [1, 2, 3].map(i => <ArticleSkeleton key={i} />)
             ) : (
               articles.map((article, i) => (
-                <Link key={i} href={article.link} className="bg-white border border-slate-100 rounded-[2rem] overflow-hidden flex-shrink-0 w-64 shadow-sm shadow-slate-200/50 hover:shadow-md transition-all active:scale-[0.98] group">
-                  <div className="h-32 relative overflow-hidden">
-                    <img src={article.image} alt={article.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" />
+                <Link key={i} href={article.link} target="_blank" className="bg-white border border-slate-100 rounded-[1.75rem] overflow-hidden flex-shrink-0 w-[270px] flex flex-col shadow-sm shadow-slate-200/60 hover:shadow-md transition-all active:scale-[0.98] group">
+                  <div className="w-full aspect-[16/10] relative overflow-hidden bg-slate-50 flex-shrink-0">
+                    {article.image ? (
+                      <img src={article.image} alt={article.title} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-3xl">📰</div>
+                    )}
                     <div className="absolute top-3 left-3 px-2 py-1 bg-white/90 backdrop-blur-sm rounded-lg text-[9px] font-black uppercase tracking-widest text-slate-900 shadow-sm">
                       {article.source}
                     </div>
                   </div>
-                  <div className="p-5">
-                    <h3 className="text-slate-900 font-bold text-sm leading-snug line-clamp-2 group-hover:text-emerald-600 transition-colors">
+                  <div className="p-4 flex-1 flex flex-col justify-between gap-3">
+                    <h3 className="text-slate-900 font-bold text-sm leading-snug group-hover:text-emerald-600 transition-colors">
                       {article.title}
                     </h3>
-                    <div className="flex items-center justify-between mt-4">
-                      <span className="text-slate-400 text-[9px] font-bold uppercase tracking-wider">{article.pubDate}</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+                        {article.pubDate ? new Date(article.pubDate).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' }) : ''}
+                      </span>
                       <span className="text-emerald-600 text-[10px] font-black uppercase tracking-widest flex items-center gap-1">Baca →</span>
                     </div>
                   </div>

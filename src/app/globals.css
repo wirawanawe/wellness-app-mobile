@@ -18,7 +18,6 @@ body {
   color: #0f172a;
   min-height: 100dvh;
   overscroll-behavior: none;
-  font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 /* Glassmorphism card - Now Solid Light Card */
@@ -111,10 +110,9 @@ body {
   border: 1px solid #e2e8f0;
   border-radius: 1rem;
   color: #0f172a;
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1.25rem;
   width: 100%;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  font-size: 0.9375rem;
 }
 
 .input-dark:focus {
@@ -173,20 +171,6 @@ body {
 }
 
 /* Select light style */
-select.input-dark {
-  appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 0.75rem center;
-  background-size: 1rem;
-  padding-right: 2.5rem;
-  line-height: 1.2;
-}
-
-label {
-  letter-spacing: 0.05em;
-}
-
 select.input-dark option {
   background: #ffffff;
   color: #0f172a;

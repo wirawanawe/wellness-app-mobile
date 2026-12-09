@@ -7,6 +7,8 @@ import SuccessModal from '@/components/SuccessModal';
 import ConfirmModal from '@/components/ConfirmModal';
 import CameraScanner from '@/components/CameraScanner';
 
+const fmt1 = (v: any) => Number((Number(v) || 0).toFixed(1));
+
 export default function MealLogPage() {
   const router = useRouter();
   const { data: session } = useSession();
@@ -81,10 +83,10 @@ export default function MealLogPage() {
 
   const handleSelectFood = (food: any) => {
     setFoodName(food.name);
-    setCalories(String(food.calories));
-    setProtein(String(food.protein_g));
-    setFat(String(food.fat_g));
-    setCarbs(String(food.carbs_g));
+    setCalories(String(Math.round(Number(food.calories) || 0)));
+    setProtein(String(fmt1(food.protein_g)));
+    setFat(String(fmt1(food.fat_g)));
+    setCarbs(String(fmt1(food.carbs_g)));
     setShowDropdown(false);
   };
 
@@ -273,10 +275,10 @@ export default function MealLogPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-3 text-[10px] text-slate-400 font-medium">
-                        <span>🔥 {result.calories} kkal</span>
-                        <span>💪 {result.protein_g}g P</span>
-                        <span>🥑 {result.fat_g}g L</span>
-                        <span>🍚 {result.carbs_g}g K</span>
+                        <span>🔥 {Math.round(Number(result.calories) || 0)} kkal</span>
+                        <span>💪 {fmt1(result.protein_g)}g P</span>
+                        <span>🥑 {fmt1(result.fat_g)}g L</span>
+                        <span>🍚 {fmt1(result.carbs_g)}g K</span>
                       </div>
                     </button>
                   ))
@@ -331,7 +333,7 @@ export default function MealLogPage() {
                     {m.meal_time} {m.logged_at ? `• ${m.logged_at.substring(0, 5)}` : ''}
                   </span>
                   <p className="text-slate-900 font-bold">{m.food_name}</p>
-                  <p className="text-slate-500 text-xs mt-1">P: {m.protein_g}g • L: {m.fat_g}g • K: {m.carbs_g}g</p>
+                  <p className="text-slate-500 text-xs mt-1">P: {fmt1(m.protein_g)}g • L: {fmt1(m.fat_g)}g • K: {fmt1(m.carbs_g)}g</p>
                 </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">

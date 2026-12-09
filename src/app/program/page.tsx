@@ -122,12 +122,32 @@ export default function ProgramPage() {
   const [mood, setMood] = useState<Mood>('good');
   const [stressLevel, setStressLevel] = useState(5);
   const [savingMood, setSavingMood] = useState(false);
-
+  const [approvedPatients, setApprovedPatients] = useState<any[]>([]);
 
   const userId = (session?.user as { id?: string })?.id;
+  const userRole = (session?.user as { role?: string })?.role;
+  const isDoctor = userRole === 'dokter';
 
   useEffect(() => {
     if (!userId) return;
+    if (isDoctor) {
+      fetch('/api/programs')
+        .then((r) => r.json())
+        .then((data) => {
+          const activeList = (data.programs || [])
+            .filter((p: any) => p.status === 'active')
+            .sort((a: any, b: any) => {
+              const tA = a.created_at ? new Date(a.created_at).getTime() : 0;
+              const tB = b.created_at ? new Date(b.created_at).getTime() : 0;
+              if (tB !== tA) return tB - tA;
+              return b.id - a.id;
+            });
+          setApprovedPatients(activeList);
+        })
+        .finally(() => setLoading(false));
+      return;
+    }
+
     fetch(`/api/program/${userId}?weekOffset=${weekOffset}`)
       .then((r) => r.json())
       .then((data) => {
@@ -143,7 +163,7 @@ export default function ProgramPage() {
         setProgressPercent(data.progressPercent || 0);
       })
       .finally(() => setLoading(false));
-  }, [userId, weekOffset]);
+  }, [userId, isDoctor, weekOffset]);
 
   const handleSaveMood = async (newMood: Mood, newStress: number) => {
     if (!program) return;
@@ -178,6 +198,84 @@ export default function ProgramPage() {
       <div className="min-h-dvh flex flex-col items-center justify-center bg-[#f8fafc] gap-4">
         <div className="w-12 h-12 border-4 border-emerald-100 border-t-emerald-500 rounded-full animate-spin" />
         <p className="text-slate-400 text-[10px] font-bold uppercase tracking-widest">Memuat Program...</p>
+      </div>
+    );
+  }
+
+  if (isDoctor) {
+    return (
+      <div className="min-h-dvh flex flex-col pb-safe bg-[#f8fafc]">
+        <div className="relative px-5 pt-14 pb-8 overflow-hidden">
+          <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-transparent" />
+          <div className="relative">
+            <p className="text-emerald-600 text-[10px] font-bold uppercase tracking-[0.2em]">Program Wellness</p>
+            <h1 className="text-3xl font-bold text-slate-900 mt-1 leading-tight">Pasien Aktif</h1>
+            <p className="text-slate-500 text-xs mt-2 font-bold uppercase tracking-wider">
+              {approvedPatients.length} Peserta Yang Telah Di-Approve
+            </p>
+          </div>
+        </div>
+
+        <div className="flex-1 px-4 space-y-4 pb-28 animate-slide-up">
+          {approvedPatients.length === 0 ? (
+            <div className="bg-white border border-slate-100 rounded-[2.5rem] p-10 text-center shadow-sm">
+              <div className="text-4xl mb-3">👥</div>
+              <p className="text-slate-900 font-black text-lg">Belum Ada Pasien Aktif</p>
+              <p className="text-slate-500 text-xs mt-2">
+                Pasien yang sudah Anda approve pada permintaan program akan tampil di sini.
+              </p>
+            </div>
+          ) : (
+            approvedPatients.map((p) => (
+              <div key={p.id} className="bg-white border border-slate-100 rounded-[2rem] p-5 shadow-sm space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-50 text-emerald-600 border border-emerald-100">
+                    ● Aktif
+                  </span>
+                  <span className="text-slate-400 text-[10px] font-bold">{p.company_name || 'Umum'}</span>
+                </div>
+
+                <div>
+                  <p className="text-slate-900 font-bold text-base">{p.patient_name}</p>
+                  <p className="text-slate-500 text-xs mt-0.5">{p.patient_email}</p>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  <span className="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600">
+                    📅 {p.target_durasi_program} Hari
+                  </span>
+                  {p.target_kalori_makan && (
+                    <span className="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600">
+                      🍽️ {p.target_kalori_makan} kkal
+                    </span>
+                  )}
+                  {p.target_air_liter && (
+                    <span className="px-2.5 py-1 rounded-xl bg-slate-50 border border-slate-100 text-[11px] font-bold text-slate-600">
+                      💧 {p.target_air_liter} L
+                    </span>
+                  )}
+                </div>
+
+                <div className="pt-3 border-t border-slate-50 flex items-center gap-3">
+                  <Link
+                    href={`/chat/${p.user_id}`}
+                    className="px-4 py-2.5 rounded-xl bg-emerald-50 border border-emerald-100 text-emerald-700 text-xs font-bold flex items-center gap-1.5"
+                  >
+                    💬 Chat
+                  </Link>
+                  <Link
+                    href={`/patients/${p.user_id}`}
+                    className="flex-1 py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-bold text-center shadow-sm"
+                  >
+                    Detail Pasien →
+                  </Link>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        <BottomNav active="program" />
       </div>
     );
   }

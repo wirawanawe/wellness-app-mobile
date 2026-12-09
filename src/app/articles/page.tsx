@@ -100,7 +100,7 @@ export default function ArticlesPage() {
                 className="bg-white border border-slate-100 rounded-3xl overflow-hidden block hover:shadow-xl transition-all duration-300 group shadow-sm"
               >
                 {a.image ? (
-                  <img src={a.image} alt={a.title} className="w-full h-48 object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <img src={a.image} alt={a.title} className="w-full aspect-video object-cover group-hover:scale-105 transition-transform duration-500" />
                 ) : (
                   <div className="h-32 bg-slate-50 flex items-center justify-center">
                     <span className="text-4xl">📰</span>

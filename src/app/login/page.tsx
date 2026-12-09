@@ -109,6 +109,16 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-dvh flex flex-col items-center justify-center px-6 py-12 relative overflow-hidden bg-white">
+      <Link
+        href="/dashboard"
+        title="Kembali ke Dashboard"
+        className="absolute top-12 left-6 z-50 px-3.5 h-10 rounded-xl bg-white border border-slate-100 flex items-center gap-2 text-emerald-600 font-bold text-xs active:scale-90 transition-transform shadow-sm"
+      >
+        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+          <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+        </svg>
+        Home
+      </Link>
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-emerald-500/5 rounded-full blur-[120px]" />
       </div>
